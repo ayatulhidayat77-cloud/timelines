@@ -4,7 +4,7 @@
     "client": "PT. CIKARANG LISTRINDO TBK",
     "subtitle": "SCHEDULE JASA REFRACTORY",
     "outageStartDate": "2026-12-22",
-    "lastUpdated": "10/12/2026 10:56"
+    "lastUpdated": "10/12/2026 10:49"
   },
   "tasks": [
     {
@@ -29,9 +29,7 @@
         "9": 12,
         "10": 12
       },
-      "actual": {
-        "0": 10
-      }
+      "actual": {}
     },
     {
       "id": "task-out-1",
