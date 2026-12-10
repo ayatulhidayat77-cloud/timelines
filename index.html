@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timeline & Schedule Progres Refractory — PT. Cikarang Listrindo Tbk</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Schedule Matrix Table Styling */
+    .matrix-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      font-size: 11px;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 3px 4px;
+      white-space: nowrap;
+    }
+    .matrix-table thead tr:first-child th {
+      border-top: 1px solid #cbd5e1;
+    }
+    .matrix-table tr th:first-child,
+    .matrix-table tr td:first-child {
+      border-left: 1px solid #cbd5e1;
+    }
+
+    /* Sticky left columns on desktop */
+    .sticky-col-1 { width: 34px; min-width: 34px; max-width: 34px; }
+    .sticky-col-2 { width: 240px; min-width: 240px; max-width: 240px; white-space: normal !important; word-break: break-word; }
+    .sticky-col-3 { width: 62px; min-width: 62px; max-width: 62px; }
+    @media (min-width: 768px) {
+      .sticky-col-1 { position: sticky; left: 0; z-index: 10; background: inherit; }
+      .sticky-col-2 { position: sticky; left: 34px; z-index: 10; background: inherit; }
+      .sticky-col-3 { position: sticky; left: 274px; z-index: 10; background: inherit; }
+      .matrix-table thead .sticky-col-1,
+      .matrix-table thead .sticky-col-2,
+      .matrix-table thead .sticky-col-3 { z-index: 20; }
+    }
+
+    /* Cell states matching tts.pdf */
+    .cell-plan-active {
+      background-color: #fef08a !important;
+      color: #713f12;
+      font-weight: 700;
+    }
+    .cell-plan-pre {
+      background-color: #fed7aa !important;
+      color: #7c2d12;
+      font-weight: 700;
+    }
+    .cell-actual-hit {
+      background-color: #86efac !important;
+      color: #14532d;
+      font-weight: 700;
+    }
+    .cell-actual-partial {
+      background-color: #fde68a !important;
+      color: #78350f;
+      font-weight: 700;
+    }
+    .cell-actual-pre {
+      background-color: #fdba74 !important;
+      color: #7c2d12;
+      font-weight: 700;
+    }
+    .cell-editable {
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+    .cell-editable:hover {
+      filter: brightness(0.94);
+      outline: 2px solid #2563eb;
+      outline-offset: -2px;
+    }
+
+    /* Inline numeric cell input */
+    .cell-input {
+      width: 34px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid #2563eb;
+      border-radius: 3px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      padding: 1px 2px;
+    }
+
+    /* Print styling for clean A4/A3 Landscape PDF export */
+    @media print {
+      @page { size: landscape; margin: 8mm; }
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-break { page-break-before: always; }
+      .shadow-sm, .shadow, .shadow-lg { box-shadow: none !important; }
+      .matrix-wrap { overflow: visible !important; }
+      .sticky-col-1, .sticky-col-2, .sticky-col-3 { position: static !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP CORPORATE HEADER (Valmet x RGD Style) -->
+  <header class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Left Brand + Editable Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Valmet-style Emblem -->
+          <div class="shrink-0 hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+            <span class="font-extrabold text-slate-900 tracking-tight text-base">Valmet</span>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5L14 12L4 19L8 12L4 5Z" fill="#16a34a"/>
+              <path d="M11 5L21 12L11 19L15 12L11 5Z" fill="#22c55e" opacity="0.85"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-nowrap">
+              <h1 id="projectTitleDisplay" class="text-sm sm:text-base lg:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+                TIMELINE / SCHEDULE PROGRES EMERGENCY FURNACE — BOTTOM FURNACE NOZZLES REPLACEMENT
+              </h1>
+              <button id="editProjectMetaBtn" type="button" class="no-print text-slate-400 hover:text-blue-600 p-1 rounded transition" title="Edit Judul & Klien">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600 flex-wrap mt-0.5">
+              <span id="projectClientDisplay" class="font-bold text-blue-700">PT. CIKARANG LISTRINDO TBK</span>
+              <span class="text-slate-300">•</span>
+              <span id="projectSubDisplay" class="font-medium">SCHEDULE JASA REFRACTORY</span>
+              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1 text-slate-500">
+                <i data-lucide="clock" class="w-3 h-3"></i>
+                Update: <strong id="lastUpdatedDisplay" class="text-slate-700 font-semibold">—</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: RGD Emblem + Sync Status -->
+        <div class="flex items-center justify-between lg:justify-end gap-2.5 shrink-0">
+          <!-- GitHub Sync Status Pill -->
+          <button id="openGithubModalBtn" type="button" class="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <i data-lucide="github" class="w-3.5 h-3.5"></i>
+            <span id="syncStatusLabel">Mode Lokal</span>
+          </button>
+
+          <!-- RGD Emblem -->
+          <div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <polygon points="16,3 29,26 3,26" stroke="#1e3a8a" stroke-width="2.4" fill="#eff6ff"/>
+              <path d="M16 10C18.5 14 21 16.5 21 20C21 22.8 18.8 25 16 25C13.2 25 11 22.8 11 20C11 16.5 13.5 14 16 10Z" fill="#dc2626"/>
+              <path d="M16 15C17.4 17.2 18.5 18.7 18.5 20.5C18.5 22 17.4 23.2 16 23.2C14.6 23.2 13.5 22 13.5 20.5C13.5 18.7 14.6 17.2 16 15Z" fill="#facc15"/>
+            </svg>
+            <div class="leading-none">
+              <div class="font-black text-blue-950 text-xs tracking-wider">RGD</div>
+              <div class="text-[9px] text-slate-500 font-semibold">REFRACTORY</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROL TOOLBAR -->
+      <div class="no-print mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- View Switcher Tabs -->
+        <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200" role="tablist">
+          <button type="button" data-tab="matrix" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition bg-white text-blue-700 shadow-sm">
+            <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+            <span>Schedule Matrix</span>
+          </button>
+          <button type="button" data-tab="scurve" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+            <span>S-Curve Progres</span>
+          </button>
+          <button type="button" data-tab="gantt" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+            <i data-lucide="gantt-chart" class="w-3.5 h-3.5"></i>
+            <span>Gantt Chart</span>
+          </button>
+        </div>
+
+        <!-- Start Date Picker + Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Outage Start Date Picker -->
+          <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-blue-700"></i>
+            <label for="outageStartInput" class="text-[11px] font-semibold text-blue-900">Mulai Outage (Day 1):</label>
+            <input id="outageStartInput" type="date" class="bg-white border border-blue-200 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <button id="addTaskBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tambah Pekerjaan</span>
+          </button>
+
+          <button id="simulateBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition" title="Isi contoh progres aktual untuk uji coba S-Curve">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Simulasi Actual</span>
+          </button>
+
+          <button id="clearActualBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition" title="Kosongkan semua jam aktual">
+            <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+            <span>Reset Actual</span>
+          </button>
+
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition" title="Download Excel CSV">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>CSV</span>
+          </button>
+
+          <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition" title="Cetak / Simpan PDF Landscape">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Cetak PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- KPI SUMMARY STRIP -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Planning</span>
+          <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600"><i data-lucide="clipboard-list" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotalPlan" class="text-2xl font-extrabold text-slate-900">100.0%</span>
+          <span id="kpiTotalHours" class="text-xs font-semibold text-slate-500">384 Jam</span>
+        </div>
+        <div id="kpiBobotWarning" class="mt-1 text-[11px] text-slate-500">Outage 288 Jam (12 Hari × 2 Shift)</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Actual Progress</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiActualPct" class="text-2xl font-extrabold text-emerald-700">0.0%</span>
+          <span id="kpiActualHours" class="text-xs font-semibold text-slate-500">0 Jam Aktual</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+          <div id="kpiActualBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Plan s/d Cut-Off</span>
+          <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="target" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiCutoffPlan" class="text-2xl font-extrabold text-amber-700">0.0%</span>
+          <span id="kpiCutoffLabel" class="text-xs font-semibold text-slate-500">Belum dimulai</span>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-500">Acuan kumulatif shift aktual terakhir</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Deviasi (Act - Plan)</span>
+          <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="activity" class="w-4 h-4"></i></span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiDeviation" class="text-2xl font-extrabold text-slate-800">0.0%</span>
+          <span id="kpiDevBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">ON TRACK</span>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-500">Positif (+) lebih cepat dari jadwal</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: SCHEDULE MATRIX (Matches tts.pdf Page 1) -->
+    <section id="view-matrix" class="space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Blue Banner Header -->
+        <div class="bg-sky-700 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-300"></i>
+            <span class="text-xs sm:text-sm font-extrabold tracking-wide uppercase">SCHEDULE JASA REFRACTORY — SHIFT 1 (12 JAM) &amp; SHIFT 2 (12 JAM)</span>
+          </div>
+          <div class="no-print flex items-center gap-3 text-[11px] text-sky-100">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-amber-200 border border-amber-400 inline-block"></span> Pre-Outage</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-yellow-200 border border-yellow-400 inline-block"></span> Plan Outage</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-green-300 border border-green-500 inline-block"></span> Actual</span>
+            <span class="hidden sm:inline text-sky-200">• Klik sel jam atau bobot untuk edit langsung</span>
+          </div>
+        </div>
+
+        <!-- Scrollable Matrix Table -->
+        <div class="matrix-wrap">
+          <table id="scheduleMatrixTable" class="matrix-table">
+            <thead id="matrixThead"></thead>
+            <tbody id="matrixTbody"></tbody>
+            <tfoot id="matrixTfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- NOTES SECTION (Matches tts.pdf bottom "Noted :") -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="sticky-note" class="w-4 h-4 text-amber-500"></i>
+            <span>Noted / Catatan Pelaksanaan Lapangan</span>
+          </h2>
+          <button id="addNoteBtn" type="button" class="no-print text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Catatan
+          </button>
+        </div>
+        <ol id="notesList" class="space-y-1.5 text-xs text-slate-700 list-decimal list-inside"></ol>
+      </div>
+    </section>
+
+    <!-- VIEW 2: S-CURVE DAILY PROGRESS (Matches tts.pdf Page 2) -->
+    <section id="view-scurve" class="hidden space-y-4">
+      <!-- S-Curve Chart Card (Dark Industrial Theme matching tts.pdf Page 2) -->
+      <div class="bg-slate-900 text-white rounded-xl border border-slate-700 shadow-md p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold tracking-wide uppercase text-white">
+              CURVES DAILY PROGRES PROJECT — S-CURVE OUTAGE (%)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Perbandingan kumulatif Planned Outage (%) vs Actual Outage (%) per Shift (12 Jam)</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-sky-400">
+              <span class="w-3 h-3 rounded-full bg-sky-400 inline-block"></span> Planned Outage (%)
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-orange-400">
+              <span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span> Actual Outage (%)
+            </span>
+          </div>
+        </div>
+        <div class="relative h-72 sm:h-96 w-full">
+          <canvas id="scurveCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Summary Table (Matches tts.pdf Page 2 top table) -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-sky-700 text-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider">
+          SUMMARY TABEL HARIAN &amp; SHIFT — PLANNED VS ACTUAL OUTAGE (%)
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead id="scurveTableHead"></thead>
+            <tbody id="scurveTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: GANTT CHART (Matches image_190bff.png MS Project layout) -->
+    <section id="view-gantt" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="gantt-chart" class="w-4 h-4 text-sky-400"></i>
+            <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wide">MS PROJECT STYLE GANTT — ACUAN JADWAL KERJA</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-300">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-2.5 rounded-sm bg-teal-500 inline-block"></span> Pre-Outage</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-2.5 rounded-sm bg-blue-500 inline-block"></span> Plan Bar</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Actual Fill</span>
+            <span class="inline-flex items-center gap-1"><span class="text-amber-400 font-bold">◆</span> Milestone</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <div id="ganttContainer" class="min-w-[960px]"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: GITHUB HOSTING & AUTO-SYNC -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="github" class="w-5 h-5 text-sky-400"></i>
+          <div>
+            <h3 class="text-sm font-extrabold">Hosting GitHub Pages &amp; Auto-Update Real-Time</h3>
+            <p class="text-[11px] text-slate-400">Sinkronisasi otomatis ke repositori GitHub setiap ada perubahan jadwal/progres</p>
+          </div>
+        </div>
+        <button id="closeGithubModalBtn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <!-- Connection Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">GitHub Username / Owner</label>
+            <input id="ghOwner" type="text" placeholder="contoh: denihidayat" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Repository</label>
+            <input id="ghRepo" type="text" placeholder="contoh: timeline-refractory" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Branch</label>
+            <input id="ghBranch" type="text" value="main" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">File Data JSON di Repo</label>
+            <input id="ghPath" type="text" value="timeline-data.json" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">GitHub Personal Access Token (PAT — Fine-grained / Classic `repo`)</label>
+          <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxx atau github_pat_xxxx (kosongkan jika hanya mode baca/viewer)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Token hanya disimpan di browser Anda (localStorage), tidak pernah di-commit ke repository.</p>
+        </div>
+
+        <!-- Auto-Sync Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="ghAutoPush" type="checkbox" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500" checked />
+            <div>
+              <div class="font-bold text-slate-800">Auto-Push ke GitHub</div>
+              <div class="text-[11px] text-slate-500">Otomatis commit ke `timeline-data.json` 2 detik setelah ada perubahan</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="ghAutoPull" type="checkbox" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500" checked />
+            <div>
+              <div class="font-bold text-slate-800">Auto-Refresh Data (30 dtk)</div>
+              <div class="text-[11px] text-slate-500">Otomatis tarik update terbaru agar klien/tim selalu melihat progres live</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="saveGhConfigBtn" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan &amp; Aktifkan
+          </button>
+          <button id="pushGhNowBtn" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> Push Sekarang
+          </button>
+          <button id="pullGhNowBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Pull Data Terbaru
+          </button>
+          <button id="copyShareLinkBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i> Salin Link Live Viewer
+          </button>
+        </div>
+
+        <div id="ghFeedbackBox" class="hidden p-2.5 rounded-lg text-xs font-semibold"></div>
+
+        <!-- Backup / Manual JSON -->
+        <div class="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-slate-700">Backup / Migrasi JSON Manual:</span>
+          <div class="flex items-center gap-2">
+            <button id="downloadJsonBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 inline-flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download `timeline-data.json`
+            </button>
+            <label class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 3-Step GitHub Pages Guide -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-1.5 text-slate-700">
+          <div class="font-extrabold text-blue-900 flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-4 h-4"></i> Panduan Cepat Hosting Gratis di GitHub Pages (3 Langkah)
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] leading-relaxed">
+            <li>Buat repository baru di GitHub (misal: <code class="bg-white px-1 rounded font-semibold">timeline-refractory</code>), upload file HTML ini dengan nama <code class="bg-white px-1 rounded font-semibold">index.html</code>.</li>
+            <li>Buka menu <strong>Settings → Pages</strong> di repo GitHub, pilih Branch <code class="bg-white px-1 rounded font-semibold">main</code> / <code class="bg-white px-1 rounded font-semibold">/ (root)</code>, lalu klik <strong>Save</strong>. Link web Anda aktif di <code class="bg-white px-1 rounded font-semibold">https://username.github.io/timeline-refractory/</code>.</li>
+            <li>Masukkan Username, Nama Repo, &amp; GitHub PAT di atas lalu klik <strong>Simpan &amp; Push</strong>. Setiap kali Anda ubah jam kerja, aplikasi otomatis update <code class="bg-white px-1 rounded font-semibold">timeline-data.json</code> di GitHub sehingga link Live Viewer langsung menampilkan progres terbaru!</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT TASK -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+        <h3 id="taskModalTitle" class="text-sm font-extrabold">Tambah Pekerjaan</h3>
+        <button id="closeTaskModalBtn" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="taskForm" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="taskIdField" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kode / No</label>
+            <input id="taskCodeField" type="text" required placeholder="5" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div class="col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Fase Pekerjaan</label>
+            <select id="taskPhaseField" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="pre">Pre-Outage (Persiapan)</option>
+              <option value="outage" selected>Outage Execution (Utama)</option>
+              <option value="milestone">Milestone (0 Jam)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Pekerjaan (Job List)</label>
+          <input id="taskNameField" type="text" required placeholder="Contoh: Housekeeping All Area" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Bobot (%)</label>
+            <input id="taskWeightField" type="number" step="0.5" min="0" max="100" value="10" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Target Durasi (Jam)</label>
+            <input id="taskDurationField" type="number" min="0" step="1" value="48" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="deleteTaskBtn" type="button" class="hidden px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold inline-flex items-center gap-1">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelTaskBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT PROJECT META -->
+  <div id="metaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Pengaturan Judul &amp; Informasi Proyek</h3>
+        <button id="closeMetaModalBtn" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="metaForm" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Judul Timeline / Proyek</label>
+          <input id="metaTitleField" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan / Klien</label>
+          <input id="metaClientField" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Sub-Judul / Unit Boiler</label>
+          <input id="metaSubField" type="text" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelMetaBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white bg-slate-900 transition-all"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA — GROUNDED FROM tts.pdf (LAYOUT) + image_190bff.png (DATES & TASKS)
+    // =========================================================================
+    const STORAGE_KEY = 'rgd_timeline_project_v1';
+    const GH_CONFIG_KEY = 'rgd_timeline_gh_cfg_v1';
+
+    const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Pre-outage: 6 days (H-6 to H-1: Dec 16 - Dec 21, 2026) -> 12 shifts (indices 0..11)
+    // Outage: 12 days (Day 1 to Day 12: Dec 22, 2026 - Jan 2, 2027) -> 24 shifts (indices 12..35)
+    // Milestone Finish Day: Jan 3, 2027 (Day 13 / Finish: 2 shifts, indices 36..37)
+    const PRE_DAYS = 6;
+    const OUTAGE_DAYS = 12;
+    const FINISH_DAYS = 1;
+    const TOTAL_DAYS = PRE_DAYS + OUTAGE_DAYS + FINISH_DAYS; // 19 days
+    const TOTAL_SHIFTS = TOTAL_DAYS * 2; // 38 shifts
+
+    function buildShiftMap(entries) {
+      const obj = {};
+      for (const [idx, val] of entries) {
+        if (val > 0) obj[idx] = val;
+      }
+      return obj;
+    }
+
+    function createDefaultState() {
+      // Shift index helper:
+      // Pre-outage days: H-6 (Dec 16) = shifts 0,1 | H-5 (Dec 17) = 2,3 | H-4 (Dec 18) = 4,5
+      //                  H-3 (Dec 19) = 6,7 | H-2 (Dec 20) = 8,9 | H-1 (Dec 21) = 10,11
+      // Outage days:     Day 1 (Dec 22) = 12,13 | Day 2 (Dec 23) = 14,15 | Day 3 (Dec 24) = 16,17
+      //                  Day 4 (Dec 25) = 18,19 | Day 5 (Dec 26) = 20,21 | Day 6 (Dec 27) = 22,23
+      //                  Day 7 (Dec 28) = 24,25 | Day 8 (Dec 29) = 26,27 | Day 9 (Dec 30) = 28,29
+      //                  Day 10 (Dec 31) = 30,31 | Day 11 (Jan 1) = 32,33 | Day 12 (Jan 2) = 34,35
+      // Finish / DryOut: Finish (Jan 3) = 36,37
+      return {
+        meta: {
+          title: 'TIMELINE / SCHEDULE PROGRES EMERGENCY FURNACE — BOTTOM FURNACE NOZZLES REPLACEMENT',
+          client: 'PT. CIKARANG LISTRINDO TBK',
+          subtitle: 'SCHEDULE JASA REFRACTORY',
+          outageStartDate: '2026-12-22', // Tue 12/22/26 1:00 PM from image_190bff.png
+          lastUpdated: formatNowTimestamp()
+        },
+        tasks: [
+          {
+            id: 'task-pre-1',
+            code: 'A',
+            phase: 'pre',
+            name: 'Site Mobilization, Safety Induction, Moving Material',
+            targetHours: 129,
+            weight: 0,
+            startLabel: 'Wed 12/16/26 8:00 AM',
+            finishLabel: 'Mon 12/21/26 5:00 PM',
+            plan: buildShiftMap([
+              [0, 12], [1, 9],
+              [2, 12], [3, 12],
+              [4, 12], [5, 12],
+              [6, 12], [7, 12],
+              [8, 12], [9, 12],
+              [10, 12]
+            ]),
+            actual: {}
+          },
+          {
+            id: 'task-out-1',
+            code: '1',
+            phase: 'outage',
+            name: 'Chipping top old refractory (hard facing layer)',
+            targetHours: 48,
+            weight: 12.5,
+            startLabel: 'Tue 12/22/26 1:00 PM',
+            finishLabel: 'Thu 12/24/26 1:00 PM',
+            plan: buildShiftMap([
+              [12, 12], [13, 12],
+              [14, 12], [15, 12]
+            ]),
+            actual: {}
+          },
+          {
+            id: 'task-out-2',
+            code: '2',
+            phase: 'outage',
+            name: 'Removal of old nozzles',
+            targetHours: 48,
+            weight: 12.5,
+            startLabel: 'Wed 12/23/26 1:00 PM',
+            finishLabel: 'Fri 12/25/26 1:00 PM',
+            plan: buildShiftMap([
+              [14, 12], [15, 12],
+              [16, 12], [17, 12]
+            ]),
+            actual: {}
+          },
+          {
+            id: 'task-out-3',
+            code: '3',
+            phase: 'outage',
+            name: 'Installation of new nozzles, shield plate, etc',
+            targetHours: 144,
+            weight: 37.5,
+            startLabel: 'Thu 12/24/26 1:00 PM',
+            finishLabel: 'Wed 12/30/26 1:00 PM',
+            plan: buildShiftMap([
+              [16, 12], [17, 12],
+              [18, 12], [19, 12],
+              [20, 12], [21, 12],
+              [22, 12], [23, 12],
+              [24, 12], [25, 12],
+              [26, 12], [27, 12]
+            ]),
+            actual: {}
+          },
+          {
+            id: 'task-out-4',
+            code: '4',
+            phase: 'outage',
+            name: 'Installation of brick and new refractory (hard facing layer)',
+            targetHours: 144,
+            weight: 37.5,
+            startLabel: 'Mon 12/28/26 1:00 PM',
+            finishLabel: 'Sun 1/3/27 1:00 PM',
+            plan: buildShiftMap([
+              [24, 12], [25, 12],
+              [26, 12], [27, 12],
+              [28, 12], [29, 12],
+              [30, 12], [31, 12],
+              [32, 12], [33, 12],
+              [34, 12], [35, 12]
+            ]),
+            actual: {}
+          },
+          {
+            id: 'task-ms-1',
+            code: '5',
+            phase: 'milestone',
+            name: 'Refractory Dry Out (by Customer)',
+            targetHours: 0,
+            weight: 0,
+            startLabel: 'Sun 1/3/27 1:00 PM',
+            finishLabel: 'Sun 1/3/27 1:00 PM',
+            plan: {},
+            actual: {}
+          }
+        ],
+        notes: [
+          'Site Mobilization, Safety Induction & Moving Material = 16 – 21 Des 2026 (129 Jam, 08:00 – 17:00).',
+          'Bottom Furnace Nozzles Replacement (Outage 288 Jam / 12 Hari × 2 Shift) = 22 Des 2026 (13:00) s/d 03 Jan 2027 (13:00).',
+          'Shift 1 & Shift 2 masing-masing 12 Jam kerja efektif. Perubahan jam langsung memperbarui S-Curve & Deviasi otomatis.',
+          'Refractory Dry Out dilaksanakan oleh Customer mulai 03 Jan 2027 setelah instalasi refractory selesai.'
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 2. STATE & DATE UTILITIES
+    // =========================================================================
+    let state = loadLocalState();
+    let ghConfig = loadGhConfig();
+    let activeTab = 'matrix';
+    let scurveChart = null;
+    let pushDebounceTimer = null;
+    let pullIntervalTimer = null;
+    let currentFileSha = null;
+
+    function formatNowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function parseIsoDate(iso) {
+      const [y, m, d] = (iso || '2026-12-22').split('-').map(Number);
+      return new Date(y, (m || 12) - 1, d || 22);
+    }
+
+    function addDays(dateObj, offset) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + offset);
+      return d;
+    }
+
+    function formatShortDate(d) {
+      return `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`;
+    }
+
+    function formatFullDate(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+    }
+
+    function getCalendarDays() {
+      const outageStart = parseIsoDate(state.meta.outageStartDate);
+      const days = [];
+      for (let i = 0; i < TOTAL_DAYS; i++) {
+        const offset = i - PRE_DAYS; // -6..-1, 0..11, 12
+        const dt = addDays(outageStart, offset);
+        let phase = 'outage';
+        let label = `${offset + 1} Day`;
+        if (offset < 0) {
+          phase = 'pre';
+          label = `H${offset}`;
+        } else if (offset >= OUTAGE_DAYS) {
+          phase = 'finish';
+          label = 'Finish';
+        }
+        days.push({
+          dayIndex: i,
+          offset,
+          phase,
+          label,
+          dateObj: dt,
+          dateShort: formatShortDate(dt),
+          dateFull: formatFullDate(dt),
+          dayName: DAYS_ID[dt.getDay()],
+          s1: i * 2,
+          s2: i * 2 + 1
+        });
+      }
+      return days;
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.meta && Array.isArray(parsed.tasks)) return parsed;
+        }
+      } catch (e) {}
+      return createDefaultState();
+    }
+
+    function saveLocalState() {
+      state.meta.lastUpdated = formatNowTimestamp();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadGhConfig() {
+      const def = { owner: '', repo: '', branch: 'main', path: 'timeline-data.json', token: '', autoPush: true, autoPull: true };
+      try {
+        const raw = localStorage.getItem(GH_CONFIG_KEY);
+        if (raw) return { ...def, ...JSON.parse(raw) };
+      } catch (e) {}
+      return def;
+    }
+
+    function saveGhConfig() {
+      try {
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. CALCULATION ENGINE (WEIGHTED PLAN / ACTUAL / CUMULATIVE S-CURVE)
+    // =========================================================================
+    function computeMetrics() {
+      const days = getCalendarDays();
+      const outageTasks = state.tasks.filter(t => t.phase === 'outage');
+      const totalWeight = outageTasks.reduce((sum, t) => sum + (Number(t.weight) || 0), 0);
+
+      const taskMetrics = {};
+      let totalPlanHoursOutage = 0;
+      let totalActualHoursOutage = 0;
+      let totalActualWeightedPct = 0;
+
+      // Per-shift weighted percentages & raw hours (for Outage tasks only, matching tts.pdf)
+      const shiftPlanHours = new Array(TOTAL_SHIFTS).fill(0);
+      const shiftActualHours = new Array(TOTAL_SHIFTS).fill(0);
+      const shiftPlanPctInc = new Array(TOTAL_SHIFTS).fill(0);
+      const shiftActualPctInc = new Array(TOTAL_SHIFTS).fill(0);
+
+      for (const task of state.tasks) {
+        const planSum = Object.values(task.plan || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        const actualSum = Object.values(task.actual || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+        const denom = planSum > 0 ? planSum : (Number(task.targetHours) || 0);
+        const completionRatio = denom > 0 ? Math.min(actualSum / denom, 1.5) : 0;
+        const weight = Number(task.weight) || 0;
+        const weightedProgress = task.phase === 'outage' ? Math.min(completionRatio, 1) * weight : (denom > 0 ? Math.min(completionRatio, 1) * 100 : 0);
+
+        taskMetrics[task.id] = {
+          planSum,
+          actualSum,
+          denom,
+          completionPct: denom > 0 ? Math.min((actualSum / denom) * 100, 100) : 0,
+          weightedProgress
+        };
+
+        if (task.phase === 'outage') {
+          totalPlanHoursOutage += planSum;
+          totalActualHoursOutage += actualSum;
+          totalActualWeightedPct += weightedProgress;
+
+          for (let s = 0; s < TOTAL_SHIFTS; s++) {
+            const ph = Number((task.plan || {})[s]) || 0;
+            const ah = Number((task.actual || {})[s]) || 0;
+            shiftPlanHours[s] += ph;
+            shiftActualHours[s] += ah;
+            if (denom > 0 && weight > 0) {
+              shiftPlanPctInc[s] += (ph / denom) * weight;
+              shiftActualPctInc[s] += (ah / denom) * weight;
+            }
+          }
+        }
+      }
+
+      // Cumulative arrays
+      const cumPlanPct = new Array(TOTAL_SHIFTS).fill(0);
+      const cumActualPct = new Array(TOTAL_SHIFTS).fill(0);
+      let runPlan = 0;
+      let runAct = 0;
+      let lastActualShift = -1;
+
+      for (let s = 0; s < TOTAL_SHIFTS; s++) {
+        runPlan += shiftPlanPctInc[s];
+        runAct += shiftActualPctInc[s];
+        cumPlanPct[s] = Math.min(runPlan, totalWeight > 0 ? totalWeight : 100);
+        cumActualPct[s] = Math.min(runAct, 100);
+        if (shiftActualHours[s] > 0) lastActualShift = s;
+      }
+
+      const cutoffPlanPct = lastActualShift >= 0 ? cumPlanPct[lastActualShift] : 0;
+      const cutoffActualPct = lastActualShift >= 0 ? cumActualPct[lastActualShift] : 0;
+      const deviation = lastActualShift >= 0 ? (cutoffActualPct - cutoffPlanPct) : 0;
+
+      // Also compute Daily Plan % per task up to cut-off
+      for (const task of state.tasks) {
+        const m = taskMetrics[task.id];
+        let planToCutoff = 0;
+        if (lastActualShift >= 0) {
+          for (let s = 0; s <= lastActualShift; s++) {
+            planToCutoff += Number((task.plan || {})[s]) || 0;
+          }
+        }
+        m.dailyPlanPct = (task.phase === 'outage' && m.denom > 0)
+          ? (planToCutoff / m.denom) * (Number(task.weight) || 0)
+          : 0;
+      }
+
+      return {
+        days,
+        totalWeight,
+        totalPlanHoursOutage,
+        totalActualHoursOutage,
+        totalActualWeightedPct: Math.min(totalActualWeightedPct, 100),
+        taskMetrics,
+        shiftPlanHours,
+        shiftActualHours,
+        cumPlanPct,
+        cumActualPct,
+        lastActualShift,
+        cutoffPlanPct,
+        cutoffActualPct,
+        deviation
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERING: KPI + MATRIX + NOTES + S-CURVE + GANTT
+    // =========================================================================
+    function renderAll() {
+      const metrics = computeMetrics();
+      renderHeaderAndKpi(metrics);
+      renderMatrix(metrics);
+      renderNotes();
+      if (activeTab === 'scurve') renderSCurve(metrics);
+      if (activeTab === 'gantt') renderGantt(metrics);
+      updateSyncBadge();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderHeaderAndKpi(m) {
+      document.getElementById('projectTitleDisplay').textContent = state.meta.title;
+      document.getElementById('projectClientDisplay').textContent = state.meta.client;
+      document.getElementById('projectSubDisplay').textContent = state.meta.subtitle;
+      document.getElementById('lastUpdatedDisplay').textContent = state.meta.lastUpdated;
+      document.getElementById('outageStartInput').value = state.meta.outageStartDate;
+
+      document.getElementById('kpiTotalPlan').textContent = `${m.totalWeight.toFixed(1)}%`;
+      document.getElementById('kpiTotalHours').textContent = `${m.totalPlanHoursOutage.toFixed(0)} Jam Plan`;
+
+      const bobotWarn = document.getElementById('kpiBobotWarning');
+      if (Math.abs(m.totalWeight - 100) > 0.05) {
+        bobotWarn.innerHTML = `<span class="text-red-600 font-bold">Total bobot ${m.totalWeight.toFixed(1)}% (target 100%)</span>`;
+      } else {
+        bobotWarn.textContent = `Outage ${OUTAGE_DAYS * 24} Jam (${OUTAGE_DAYS} Hari × 2 Shift)`;
+      }
+
+      document.getElementById('kpiActualPct').textContent = `${m.totalActualWeightedPct.toFixed(1)}%`;
+      document.getElementById('kpiActualHours').textContent = `${m.totalActualHoursOutage.toFixed(0)} Jam Aktual`;
+      document.getElementById('kpiActualBar').style.width = `${Math.min(m.totalActualWeightedPct, 100)}%`;
+
+      document.getElementById('kpiCutoffPlan').textContent = `${m.cutoffPlanPct.toFixed(1)}%`;
+      if (m.lastActualShift >= 0) {
+        const dayIdx = Math.floor(m.lastActualShift / 2);
+        const shiftNum = (m.lastActualShift % 2) + 1;
+        const dayObj = m.days[dayIdx];
+        document.getElementById('kpiCutoffLabel').textContent = `${dayObj.label} (${dayObj.dateShort}) S${shiftNum}`;
+      } else {
+        document.getElementById('kpiCutoffLabel').textContent = 'Belum ada input aktual';
+      }
+
+      const devEl = document.getElementById('kpiDeviation');
+      const devBadge = document.getElementById('kpiDevBadge');
+      const sign = m.deviation > 0.05 ? '+' : '';
+      devEl.textContent = `${sign}${m.deviation.toFixed(1)}%`;
+
+      if (m.lastActualShift < 0) {
+        devEl.className = 'text-2xl font-extrabold text-slate-700';
+        devBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        devBadge.textContent = 'STANDBY';
+      } else if (m.deviation >= 0) {
+        devEl.className = 'text-2xl font-extrabold text-emerald-700';
+        devBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        devBadge.textContent = m.deviation > 0.5 ? 'AHEAD' : 'ON TRACK';
+      } else {
+        devEl.className = 'text-2xl font-extrabold text-rose-600';
+        devBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        devBadge.textContent = 'BEHIND';
+      }
+    }
+
+    function renderMatrix(m) {
+      const thead = document.getElementById('matrixThead');
+      const tbody = document.getElementById('matrixTbody');
+      const tfoot = document.getElementById('matrixTfoot');
+
+      // --- THEAD (3 Header Rows matching tts.pdf: Day Label, Date, Day Name + Shift) ---
+      let row1 = `
+        <tr class="text-center font-bold">
+          <th class="sticky-col-1 bg-amber-400 text-slate-900 w-9">NO</th>
+          <th class="sticky-col-2 bg-amber-400 text-slate-900 text-left px-2">CFPP OUTAGE / JOB LIST REFRACTORY</th>
+          <th class="sticky-col-3 bg-amber-400 text-slate-900 w-16">TIPE</th>
+          <th rowspan="3" class="bg-amber-300 text-slate-900 w-14">DURASI</th>
+          <th rowspan="3" class="bg-amber-300 text-slate-900 w-14">PLAN<br>(%)</th>
+          <th rowspan="3" class="bg-amber-300 text-slate-900 w-14">DAILY<br>PLAN</th>
+          <th rowspan="3" class="bg-amber-300 text-slate-900 w-16">ACTUAL<br>PROG</th>
+      `;
+      let row2 = `
+        <tr class="text-center font-bold">
+          <th class="sticky-col-1 bg-amber-300 text-slate-900">B</th>
+          <th class="sticky-col-2 bg-amber-300 text-slate-900 text-left px-2">DATE (${m.days[PRE_DAYS].dateShort} – ${m.days[TOTAL_DAYS - 1].dateShort})</th>
+          <th class="sticky-col-3 bg-amber-300 text-slate-900">SHIFT</th>
+      `;
+      let row3 = `
+        <tr class="text-center font-semibold text-[10px]">
+          <th class="sticky-col-1 bg-amber-200 text-slate-800">C</th>
+          <th class="sticky-col-2 bg-amber-200 text-slate-800 text-left px-2">HARI &amp; SHIFT (S1 / S2 = 12 JAM)</th>
+          <th class="sticky-col-3 bg-amber-200 text-slate-800">12H</th>
+      `;
+
+      for (const d of m.days) {
+        const bgTop = d.phase === 'pre' ? 'bg-sky-600 text-white' : (d.phase === 'finish' ? 'bg-indigo-600 text-white' : 'bg-amber-400 text-slate-900');
+        const bgMid = d.phase === 'pre' ? 'bg-sky-100 text-sky-900' : (d.phase === 'finish' ? 'bg-indigo-100 text-indigo-900' : 'bg-yellow-200 text-slate-900');
+        const bgSub = d.phase === 'pre' ? 'bg-sky-50 text-sky-800' : (d.phase === 'finish' ? 'bg-indigo-50 text-indigo-800' : 'bg-amber-50 text-slate-700');
+
+        row1 += `<th colspan="2" class="${bgTop}">${d.label}</th>`;
+        row2 += `<th colspan="2" class="${bgMid}">${d.dateShort}<div class="text-[9px] font-medium">${d.dayName}</div></th>`;
+        row3 += `<th class="${bgSub} w-9">S1</th><th class="${bgSub} w-9">S2</th>`;
+      }
+
+      row1 += `<th rowspan="3" class="bg-emerald-600 text-white w-14">BOBOT</th></tr>`;
+      row2 += `</tr>`;
+      row3 += `</tr>`;
+      thead.innerHTML = row1 + row2 + row3;
+
+      // --- TBODY (2 rows per task: Planning + Actual) ---
+      let bodyHtml = '';
+      for (const task of state.tasks) {
+        const tm = m.taskMetrics[task.id];
+        const isPre = task.phase === 'pre';
+        const isMs = task.phase === 'milestone';
+        const rowBg = isPre ? 'bg-slate-50' : (isMs ? 'bg-indigo-50/50' : 'bg-white');
+
+        const planCells = [];
+        const actualCells = [];
+
+        for (let s = 0; s < TOTAL_SHIFTS; s++) {
+          const pVal = Number((task.plan || {})[s]) || 0;
+          const aVal = Number((task.actual || {})[s]) || 0;
+
+          if (isMs) {
+            const isFinishShift = s === (PRE_DAYS + OUTAGE_DAYS) * 2;
+            planCells.push(`<td class="text-center ${isFinishShift ? 'bg-indigo-100 text-indigo-700 font-black' : ''}">${isFinishShift ? '◆' : ''}</td>`);
+            actualCells.push(`<td class="text-center text-slate-300">—</td>`);
+          } else {
+            const pClass = pVal > 0 ? (isPre ? 'cell-plan-pre' : 'cell-plan-active') : '';
+            let aClass = '';
+            if (aVal > 0) {
+              if (isPre) aClass = 'cell-actual-pre';
+              else aClass = aVal >= pVal && pVal > 0 ? 'cell-actual-hit' : (pVal === 0 ? 'cell-actual-hit' : 'cell-actual-partial');
+            }
+            planCells.push(`<td class="text-center cell-editable ${pClass}" data-task="${task.id}" data-type="plan" data-shift="${s}">${pVal > 0 ? pVal : ''}</td>`);
+            actualCells.push(`<td class="text-center cell-editable ${aClass}" data-task="${task.id}" data-type="actual" data-shift="${s}">${aVal > 0 ? aVal : ''}</td>`);
+          }
+        }
+
+        const durationText = isMs ? '0 Jam' : `${tm.denom} Jam`;
+        const planPctText = task.phase === 'outage' ? `${Number(task.weight).toFixed(1)}%` : '—';
+        const dailyPlanText = task.phase === 'outage' ? `${tm.dailyPlanPct.toFixed(1)}%` : '—';
+        const progText = task.phase === 'outage'
+          ? `${tm.weightedProgress.toFixed(1)}%`
+          : (isMs ? 'Milestone' : `${tm.completionPct.toFixed(0)}%`);
+
+        const bobotCell = task.phase === 'outage'
+          ? `<td rowspan="2" class="text-center font-extrabold bg-emerald-50 text-emerald-900 cell-editable" data-weight-task="${task.id}" title="Klik untuk ubah bobot">${Number(task.weight).toFixed(1)}</td>`
+          : `<td rowspan="2" class="text-center font-semibold bg-slate-100 text-slate-400">—</td>`;
+
+        bodyHtml += `
+          <tr class="${rowBg} group">
+            <td rowspan="2" class="sticky-col-1 ${rowBg} text-center font-extrabold text-slate-700">${escapeHtml(task.code)}</td>
+            <td rowspan="2" class="sticky-col-2 ${rowBg} px-2 font-semibold text-slate-800 whitespace-normal ">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="leading-snug">${escapeHtml(task.name)}</span>
+                <button type="button" data-edit-task="${task.id}" class="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-blue-600 p-0.5 rounded transition shrink-0" title="Edit Pekerjaan">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+            <td class="sticky-col-3 ${rowBg} text-[10px] font-bold text-slate-600 px-1.5">Planning</td>
+            <td rowspan="2" class="text-center font-semibold text-slate-700 bg-slate-50/70">${durationText}</td>
+            <td rowspan="2" class="text-center font-bold text-rose-700">${planPctText}</td>
+            <td rowspan="2" class="text-center font-bold text-sky-700">${dailyPlanText}</td>
+            <td rowspan="2" class="text-center font-extrabold text-emerald-700 bg-emerald-50/40">${progText}</td>
+            ${planCells.join('')}
+            ${bobotCell}
+          </tr>
+          <tr class="${rowBg}">
+            <td class="sticky-col-3 ${rowBg} text-[10px] font-bold text-emerald-700 px-1.5">Actual</td>
+            ${actualCells.join('')}
+          </tr>
+        `;
+      }
+      tbody.innerHTML = bodyHtml;
+
+      // --- TFOOT (TOTAL PERCENTAGE + 4 Cumulative Summary Rows matching tts.pdf) ---
+      let footHtml = `
+        <tr class="bg-slate-900 text-white font-extrabold text-center">
+          <td colspan="4" class="sticky-col-1 bg-slate-900 text-right px-3 py-2 tracking-wide">TOTAL PERCENTAGE</td>
+          <td class="bg-rose-700 text-white">${m.totalWeight.toFixed(1)}%</td>
+          <td class="bg-sky-700 text-white">${m.cutoffPlanPct.toFixed(1)}%</td>
+          <td class="bg-emerald-700 text-white">${m.totalActualWeightedPct.toFixed(1)}%</td>
+          <td colspan="${TOTAL_SHIFTS}" class="bg-slate-800 text-left px-3 text-[11px] font-semibold text-slate-300">
+            Deviasi Keseluruhan: <span class="${m.deviation >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-extrabold">${m.deviation > 0 ? '+' : ''}${m.deviation.toFixed(1)}%</span>
+          </td>
+          <td class="bg-emerald-600 text-white">${m.totalWeight.toFixed(0)}</td>
+        </tr>
+      `;
+
+      // Row: Shift Plan Hours
+      footHtml += `<tr class="bg-slate-50 text-center text-[10px] text-slate-600 font-semibold">
+        <td colspan="7" class="sticky-col-1 bg-slate-100 text-right px-2 font-bold text-slate-700">Plan Jam / Shift (Outage)</td>
+        ${m.shiftPlanHours.map(v => `<td>${v > 0 ? v.toFixed(0) : '0'}</td>`).join('')}
+        <td class="bg-slate-100 font-bold">${m.totalPlanHoursOutage.toFixed(0)}</td>
+      </tr>`;
+
+      // Row: Cumulative Plan (%)
+      footHtml += `<tr class="bg-sky-50 text-center text-[10px] text-sky-900 font-bold">
+        <td colspan="7" class="sticky-col-1 bg-sky-100 text-right px-2 font-extrabold text-sky-900">Cumulative Plan Outage (%)</td>
+        ${m.cumPlanPct.map((v, idx) => `<td>${idx >= PRE_DAYS * 2 && idx < (PRE_DAYS + OUTAGE_DAYS) * 2 ? v.toFixed(1) : (idx >= (PRE_DAYS + OUTAGE_DAYS) * 2 ? '100' : '0')}</td>`).join('')}
+        <td class="bg-sky-100 font-extrabold">100%</td>
+      </tr>`;
+
+      // Row: Shift Actual Hours
+      footHtml += `<tr class="bg-slate-50 text-center text-[10px] text-emerald-800 font-semibold">
+        <td colspan="7" class="sticky-col-1 bg-slate-100 text-right px-2 font-bold text-emerald-800">Actual Jam / Shift (Outage)</td>
+        ${m.shiftActualHours.map(v => `<td>${v > 0 ? v.toFixed(0) : '0'}</td>`).join('')}
+        <td class="bg-slate-100 font-bold">${m.totalActualHoursOutage.toFixed(0)}</td>
+      </tr>`;
+
+      // Row: Cumulative Actual (%)
+      footHtml += `<tr class="bg-emerald-50 text-center text-[10px] text-emerald-900 font-extrabold">
+        <td colspan="7" class="sticky-col-1 bg-emerald-100 text-right px-2 font-extrabold text-emerald-900">Cumulative Actual Outage (%)</td>
+        ${m.cumActualPct.map((v, idx) => `<td>${idx <= m.lastActualShift ? v.toFixed(1) : (m.lastActualShift >= 0 ? '—' : '0')}</td>`).join('')}
+        <td class="bg-emerald-100 font-extrabold">${m.totalActualWeightedPct.toFixed(1)}%</td>
+      </tr>`;
+
+      tfoot.innerHTML = footHtml;
+    }
+
+    function renderNotes() {
+      const list = document.getElementById('notesList');
+      list.innerHTML = state.notes.map((note, idx) => `
+        <li class="flex items-start justify-between gap-2 group py-0.5">
+          <span class="flex-1">
+            <span class="font-semibold text-slate-500 mr-1">${idx + 1}.</span>
+            <span contenteditable="true" data-note-idx="${idx}" class="note-editable focus:outline-none focus:bg-blue-50 rounded px-1">${escapeHtml(note)}</span>
+          </span>
+          <button type="button" data-del-note="${idx}" class="no-print opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-0.5" title="Hapus catatan">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function renderSCurve(m) {
+      const outageStartShift = PRE_DAYS * 2;
+      const outageEndShift = (PRE_DAYS + OUTAGE_DAYS) * 2;
+      const labels = [];
+      const planSeries = [];
+      const actualSeries = [];
+
+      for (let s = outageStartShift; s < outageEndShift; s++) {
+        const dIdx = Math.floor(s / 2);
+        const shiftNum = (s % 2) + 1;
+        const d = m.days[dIdx];
+        labels.push(`${d.label} S${shiftNum} (${d.dateShort})`);
+        planSeries.push(Number(m.cumPlanPct[s].toFixed(2)));
+        if (m.lastActualShift >= outageStartShift && s <= m.lastActualShift) {
+          actualSeries.push(Number(m.cumActualPct[s].toFixed(2)));
+        } else {
+          actualSeries.push(null);
+        }
+      }
+
+      const ctx = document.getElementById('scurveCanvas').getContext('2d');
+      if (scurveChart) scurveChart.destroy();
+
+      scurveChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Planned Outage (%)',
+              data: planSeries,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.14)',
+              borderWidth: 3,
+              pointRadius: 4,
+              pointBackgroundColor: '#38bdf8',
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: 'Actual Outage (%)',
+              data: actualSeries,
+              borderColor: '#fb923c',
+              backgroundColor: 'rgba(251, 146, 60, 0.16)',
+              borderWidth: 3.5,
+              pointRadius: 5,
+              pointBackgroundColor: '#fb923c',
+              fill: false,
+              spanGaps: false,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y.toFixed(2) + '%' : 'Belum ada data'}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 45, minRotation: 30 },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' }
+            },
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { color: '#cbd5e1', font: { size: 11 }, callback: v => v + '%' },
+              grid: { color: 'rgba(148, 163, 184, 0.18)' }
+            }
+          }
+        }
+      });
+
+      // Render Summary Table below S-Curve (matching tts.pdf Page 2)
+      const head = document.getElementById('scurveTableHead');
+      const body = document.getElementById('scurveTableBody');
+      const outageDaysList = m.days.slice(PRE_DAYS, PRE_DAYS + OUTAGE_DAYS);
+
+      head.innerHTML = `
+        <tr class="bg-sky-700 text-white text-center font-bold">
+          <th class="px-3 py-2 border border-sky-600 text-left">SUMMARY</th>
+          ${outageDaysList.map(d => `<th colspan="2" class="px-2 py-1.5 border border-sky-600">${d.label}</th>`).join('')}
+        </tr>
+        <tr class="bg-yellow-200 text-slate-900 text-center font-bold text-[11px]">
+          <th class="px-3 py-1.5 border border-slate-300 bg-rose-600 text-white text-left">Date</th>
+          ${outageDaysList.map(d => `<th colspan="2" class="px-2 py-1 border border-slate-300">${d.dateFull}</th>`).join('')}
+        </tr>
+        <tr class="bg-slate-100 text-slate-600 text-center font-semibold text-[10px]">
+          <th class="px-3 py-1 border border-slate-300 text-left">Shift</th>
+          ${outageDaysList.map(() => `<th class="px-1.5 py-1 border border-slate-300">S1</th><th class="px-1.5 py-1 border border-slate-300">S2</th>`).join('')}
+        </tr>
+      `;
+
+      const planCells = [];
+      const actCells = [];
+      const devCells = [];
+      for (let s = outageStartShift; s < outageEndShift; s++) {
+        const p = m.cumPlanPct[s];
+        const hasAct = m.lastActualShift >= outageStartShift && s <= m.lastActualShift;
+        const a = hasAct ? m.cumActualPct[s] : null;
+        const dev = hasAct ? (a - p) : null;
+
+        planCells.push(`<td class="px-1.5 py-1.5 border border-slate-200 text-center font-semibold text-sky-800">${p.toFixed(1)}</td>`);
+        actCells.push(`<td class="px-1.5 py-1.5 border border-slate-200 text-center font-bold ${hasAct ? 'text-orange-700 bg-orange-50/50' : 'text-slate-400'}">${hasAct ? a.toFixed(1) : '—'}</td>`);
+        devCells.push(`<td class="px-1.5 py-1.5 border border-slate-200 text-center font-bold ${dev === null ? 'text-slate-400' : (dev >= 0 ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-600 bg-rose-50/50')}">${dev === null ? '—' : (dev > 0 ? '+' : '') + dev.toFixed(1)}</td>`);
+      }
+
+      body.innerHTML = `
+        <tr><td class="px-3 py-1.5 border border-slate-200 font-bold text-sky-900 bg-sky-50 whitespace-nowrap">Planned Outage (%)</td>${planCells.join('')}</tr>
+        <tr><td class="px-3 py-1.5 border border-slate-200 font-bold text-orange-900 bg-orange-50 whitespace-nowrap">Actual Outage (%)</td>${actCells.join('')}</tr>
+        <tr><td class="px-3 py-1.5 border border-slate-200 font-bold text-slate-800 bg-slate-50 whitespace-nowrap">Deviasi (%)</td>${devCells.join('')}</tr>
+      `;
+    }
+
+    function renderGantt(m) {
+      const container = document.getElementById('ganttContainer');
+      const totalCols = TOTAL_DAYS;
+
+      // Helper to find start/end day indices for a task
+      function getTaskSpan(task) {
+        if (task.phase === 'milestone') {
+          return { startDay: PRE_DAYS + OUTAGE_DAYS, endDay: PRE_DAYS + OUTAGE_DAYS };
+        }
+        const shifts = Object.keys(task.plan || {}).map(Number).filter(k => (task.plan[k] || 0) > 0).sort((a, b) => a - b);
+        if (shifts.length === 0) return { startDay: PRE_DAYS, endDay: PRE_DAYS };
+        return {
+          startDay: Math.floor(shifts[0] / 2),
+          endDay: Math.floor(shifts[shifts.length - 1] / 2)
+        };
+      }
+
+      // Compute summary bar for "Bottom Furnace Nozzles Replacement"
+      const outageStartDay = PRE_DAYS;
+      const outageEndDay = PRE_DAYS + OUTAGE_DAYS - 1;
+      const outageStartObj = m.days[outageStartDay];
+      const outageFinishObj = m.days[PRE_DAYS + OUTAGE_DAYS];
+
+      let html = `
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
+              <th class="px-2 py-2 border-r border-slate-200 w-10 text-center">ID</th>
+              <th class="px-3 py-2 border-r border-slate-200 text-left min-w-[260px]">Task Name</th>
+              <th class="px-2 py-2 border-r border-slate-200 w-20 text-center">Duration</th>
+              <th class="px-2 py-2 border-r border-slate-200 w-24 text-center">Start</th>
+              <th class="px-2 py-2 border-r border-slate-200 w-24 text-center">Finish</th>
+              <th class="px-2 py-2 border-r border-slate-200 w-16 text-center">Prog</th>
+              ${m.days.map(d => `
+                <th class="px-1 py-1.5 border-r border-slate-200 text-center text-[10px] ${d.phase === 'pre' ? 'bg-sky-50 text-sky-900' : (d.phase === 'finish' ? 'bg-indigo-50 text-indigo-900' : 'bg-amber-50/70 text-slate-800')}">
+                  <div>${d.dateShort.split('-')[0]}</div>
+                  <div class="text-[9px] font-medium text-slate-500">${d.dayName.slice(0, 3)}</div>
+                </th>
+              `).join('')}
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      // Render Pre-Outage tasks
+      let rowNum = 1;
+      for (const task of state.tasks.filter(t => t.phase === 'pre')) {
+        html += renderGanttRow(rowNum++, task, m, getTaskSpan(task), false);
+      }
+
+      // Render Parent Summary Row ("Bottom Furnace Nozzles Replacement" — 288 hrs)
+      const parentLeftPct = (outageStartDay / totalCols) * 100;
+      const parentWidthPct = (OUTAGE_DAYS / totalCols) * 100;
+      html += `
+        <tr class="bg-slate-50 border-b border-slate-200 font-extrabold text-slate-900">
+          <td class="px-2 py-2 border-r border-slate-200 text-center">${rowNum++}</td>
+          <td class="px-3 py-2 border-r border-slate-200">Bottom Furnace Nozzles Replacement</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center">${OUTAGE_DAYS * 24} hrs</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-[11px]">${outageStartObj.dateShort}</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-[11px]">${outageFinishObj.dateShort}</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-emerald-700">${m.totalActualWeightedPct.toFixed(0)}%</td>
+          <td colspan="${totalCols}" class="p-0 relative h-9">
+            <div class="absolute inset-0 grid" style="grid-template-columns: repeat(${totalCols}, 1fr);">
+              ${m.days.map(() => `<div class="border-r border-slate-100 h-full"></div>`).join('')}
+            </div>
+            <div class="absolute top-3 h-2.5 bg-slate-800 rounded-xs flex items-center" style="left: ${parentLeftPct}%; width: ${parentWidthPct}%;">
+              <div class="h-full bg-emerald-500 rounded-xs transition-all" style="width: ${m.totalActualWeightedPct}%"></div>
+            </div>
+          </td>
+        </tr>
+      `;
+
+      // Render Outage Child Tasks
+      for (const task of state.tasks.filter(t => t.phase === 'outage')) {
+        html += renderGanttRow(rowNum++, task, m, getTaskSpan(task), true);
+      }
+
+      // Render Milestone Tasks
+      for (const task of state.tasks.filter(t => t.phase === 'milestone')) {
+        html += renderGanttRow(rowNum++, task, m, getTaskSpan(task), false);
+      }
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    function renderGanttRow(rowNum, task, m, span, isIndented) {
+      const tm = m.taskMetrics[task.id];
+      const totalCols = TOTAL_DAYS;
+      const startDayObj = m.days[Math.min(span.startDay, totalCols - 1)];
+      const finishDayObj = m.days[Math.min(span.endDay + (task.phase === 'outage' ? 1 : 0), totalCols - 1)];
+
+      const leftPct = (span.startDay / totalCols) * 100;
+      const widthPct = ((span.endDay - span.startDay + 1) / totalCols) * 100;
+
+      let barHtml = '';
+      if (task.phase === 'milestone') {
+        const msLeft = ((span.startDay + 0.5) / totalCols) * 100;
+        barHtml = `<div class="absolute top-2 -translate-x-1/2 text-indigo-600 text-base font-black" style="left: ${msLeft}%;" title="Milestone: ${escapeHtml(task.name)}">◆</div>`;
+      } else {
+        const barColor = task.phase === 'pre' ? 'bg-teal-500' : 'bg-sky-500';
+        barHtml = `
+          <div class="absolute top-2 h-5 ${barColor} rounded-md shadow-xs overflow-hidden cursor-pointer hover:brightness-95 transition"
+               style="left: ${leftPct}%; width: ${widthPct}%;"
+               data-edit-task="${task.id}"
+               title="${escapeHtml(task.name)} (${tm.completionPct.toFixed(0)}%)">
+            <div class="h-full bg-emerald-500/90 transition-all" style="width: ${tm.completionPct}%"></div>
+          </div>
+        `;
+      }
+
+      return `
+        <tr class="border-b border-slate-200 hover:bg-blue-50/40 transition">
+          <td class="px-2 py-2 border-r border-slate-200 text-center font-semibold text-slate-500">${rowNum}</td>
+          <td class="px-3 py-2 border-r border-slate-200 ${isIndented ? 'pl-7' : 'font-semibold'} text-slate-800 cursor-pointer hover:text-blue-700" data-edit-task="${task.id}">
+            ${escapeHtml(task.name)}
+          </td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-slate-700">${task.phase === 'milestone' ? '0 hrs' : tm.denom + ' hrs'}</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-[11px] text-slate-600">${startDayObj.dateShort}</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center text-[11px] text-slate-600">${finishDayObj.dateShort}</td>
+          <td class="px-2 py-2 border-r border-slate-200 text-center font-bold ${tm.completionPct >= 100 ? 'text-emerald-600' : 'text-slate-600'}">
+            ${task.phase === 'milestone' ? '◆' : tm.completionPct.toFixed(0) + '%'}
+          </td>
+          <td colspan="${totalCols}" class="p-0 relative h-9">
+            <div class="absolute inset-0 grid" style="grid-template-columns: repeat(${totalCols}, 1fr);">
+              ${m.days.map(() => `<div class="border-r border-slate-100 h-full"></div>`).join('')}
+            </div>
+            ${barHtml}
+          </td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 5. GITHUB AUTO-SYNC ENGINE (Contents API Push + Raw/API Auto-Pull)
+    // =========================================================================
+    function isGhConfigured() {
+      return Boolean(ghConfig.owner && ghConfig.repo);
+    }
+
+    function updateSyncBadge(overrideState, overrideText) {
+      const dot = document.getElementById('syncStatusDot');
+      const label = document.getElementById('syncStatusLabel');
+      if (overrideState === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-ping';
+        label.textContent = overrideText || 'Menyimpan ke GitHub...';
+        return;
+      }
+      if (overrideState === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = overrideText || 'Sync Error';
+        return;
+      }
+      if (isGhConfigured()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = ghConfig.token ? `GitHub Auto-Sync (${ghConfig.repo})` : `Live Viewer (${ghConfig.repo})`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Mode Lokal (Setup GitHub)';
+      }
+    }
+
+    function notifyDataChanged() {
+      saveLocalState();
+      renderAll();
+      if (isGhConfigured() && ghConfig.token && ghConfig.autoPush) {
+        clearTimeout(pushDebounceTimer);
+        updateSyncBadge('syncing', 'Auto-Push GitHub...');
+        pushDebounceTimer = setTimeout(() => {
+          pushToGithub(true);
+        }, 2000);
+      }
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    async function pushToGithub(isAuto = false) {
+      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+        if (!isAuto) showGhFeedback('Lengkapi Username, Repository, dan Personal Access Token (PAT) untuk Push.', 'error');
+        return;
+      }
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${ghConfig.path}`;
+      const headers = {
+        'Authorization': `Bearer ${ghConfig.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      updateSyncBadge('syncing', 'Push ke GitHub...');
+      try {
+        // Fetch latest SHA if file already exists
+        let sha = currentFileSha;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, { headers });
+        if (getRes.ok) {
+          const fileInfo = await getRes.json();
+          sha = fileInfo.sha;
+        }
+
+        const payload = {
+          message: `Auto-update timeline progres (${state.meta.lastUpdated})`,
+          content: utf8ToBase64(JSON.stringify(state, null, 2)),
+          branch: ghConfig.branch || 'main'
+        };
+        if (sha) payload.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(payload)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+        const putData = await putRes.json();
+        currentFileSha = putData.content ? putData.content.sha : sha;
+        updateSyncBadge();
+        if (!isAuto) showGhFeedback(`Berhasil Push ke GitHub (${ghConfig.owner}/${ghConfig.repo})!`, 'success');
+        showToast('Tersinkron ke GitHub (' + state.meta.lastUpdated + ')');
+      } catch (err) {
+        updateSyncBadge('error', 'Gagal Push GitHub');
+        if (!isAuto) showGhFeedback(`Gagal Push: ${err.message}`, 'error');
+        showToast('Gagal sync GitHub: ' + err.message, true);
+      }
+    }
+
+    async function pullFromGithub(isSilent = false) {
+      if (!ghConfig.owner || !ghConfig.repo) {
+        if (!isSilent) showGhFeedback('Masukkan Username dan Nama Repository terlebih dahulu.', 'error');
+        return;
+      }
+      const branch = ghConfig.branch || 'main';
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/${encodeURIComponent(branch)}/${ghConfig.path}?t=${Date.now()}`;
+
+      try {
+        const res = await fetch(rawUrl);
+        if (!res.ok) throw new Error(`File belum ditemukan (HTTP ${res.status})`);
+        const remoteData = await res.json();
+        if (remoteData && remoteData.meta && Array.isArray(remoteData.tasks)) {
+          const changed = JSON.stringify(remoteData) !== JSON.stringify(state);
+          if (changed) {
+            state = remoteData;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderAll();
+            showToast('Data terbaru berhasil ditarik dari GitHub!');
+          } else if (!isSilent) {
+            showToast('Data sudah versi paling baru.');
+          }
+          if (!isSilent) showGhFeedback(`Terhubung! Data terbaru ditarik dari ${ghConfig.owner}/${ghConfig.repo}.`, 'success');
+          updateSyncBadge();
+        }
+      } catch (err) {
+        if (!isSilent) {
+          showGhFeedback(`Gagal Pull: ${err.message}. Pastikan repo publik atau sudah di-Push minimal sekali.`, 'error');
+          updateSyncBadge('error', 'Gagal Pull');
+        }
+      }
+    }
+
+    function startAutoPullLoop() {
+      if (pullIntervalTimer) clearInterval(pullIntervalTimer);
+      if (isGhConfigured() && ghConfig.autoPull) {
+        pullIntervalTimer = setInterval(() => {
+          pullFromGithub(true);
+        }, 30000);
+      }
+    }
+
+    function checkUrlParamsForGithub() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const ghParam = params.get('gh'); // format: owner/repo/branch/path
+        if (ghParam) {
+          const parts = ghParam.split('/');
+          if (parts.length >= 2) {
+            ghConfig.owner = parts[0];
+            ghConfig.repo = parts[1];
+            ghConfig.branch = parts[2] || 'main';
+            ghConfig.path = parts.slice(3).join('/') || 'timeline-data.json';
+            ghConfig.autoPull = true;
+            saveGhConfig();
+            pullFromGithub(true);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE HANDLERS & MODALS
+    // =========================================================================
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold text-white transition-all ${isErr ? 'bg-rose-600' : 'bg-slate-900'}`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.classList.add('hidden'); }, 3000);
+    }
+
+    function showGhFeedback(msg, type) {
+      const box = document.getElementById('ghFeedbackBox');
+      box.textContent = msg;
+      box.className = `p-2.5 rounded-lg text-xs font-semibold ${type === 'error' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackExecCopy(text));
+      }
+      fallbackExecCopy(text);
+    }
+
+    function fallbackExecCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const isAct = b.dataset.tab === activeTab;
+          b.className = `tab-btn px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${isAct ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        });
+        document.getElementById('view-matrix').classList.toggle('hidden', activeTab !== 'matrix');
+        document.getElementById('view-scurve').classList.toggle('hidden', activeTab !== 'scurve');
+        document.getElementById('view-gantt').classList.toggle('hidden', activeTab !== 'gantt');
+        renderAll();
+      });
+    });
+
+    // Outage Start Date Picker
+    document.getElementById('outageStartInput').addEventListener('change', (e) => {
+      if (e.target.value) {
+        state.meta.outageStartDate = e.target.value;
+        notifyDataChanged();
+        showToast('Tanggal mulai diperbarui! Semua kolom hari otomatis menyesuaikan.');
+      }
+    });
+
+    // Inline Shift & Weight Editing in Matrix (Event Delegation)
+    document.getElementById('matrixTbody').addEventListener('click', (e) => {
+      // Edit task button
+      const editBtn = e.target.closest('[data-edit-task]');
+      if (editBtn) {
+        openTaskModal(editBtn.dataset.editTask);
+        return;
+      }
+
+      // Edit weight cell
+      const weightTd = e.target.closest('[data-weight-task]');
+      if (weightTd && !weightTd.querySelector('input')) {
+        const taskId = weightTd.dataset.weightTask;
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.step = '0.5';
+        input.min = '0';
+        input.max = '100';
+        input.value = task.weight;
+        input.className = 'cell-input w-12';
+        weightTd.innerHTML = '';
+        weightTd.appendChild(input);
+        input.focus();
+        input.select();
+        const commit = () => {
+          const val = parseFloat(input.value);
+          task.weight = isNaN(val) || val < 0 ? 0 : val;
+          notifyDataChanged();
+        };
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter') input.blur();
+          if (ev.key === 'Escape') renderAll();
+        });
+        return;
+      }
+
+      // Edit shift hours cell
+      const td = e.target.closest('[data-shift]');
+      if (td && !td.querySelector('input')) {
+        const taskId = td.dataset.task;
+        const type = td.dataset.type;
+        const shiftIdx = Number(td.dataset.shift);
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+
+        const curVal = (task[type] || {})[shiftIdx] || '';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.step = '1';
+        input.min = '0';
+        input.max = '24';
+        input.value = curVal;
+        input.className = 'cell-input';
+        td.innerHTML = '';
+        td.appendChild(input);
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          const val = parseFloat(input.value);
+          if (!task[type]) task[type] = {};
+          if (isNaN(val) || val <= 0) {
+            delete task[type][shiftIdx];
+          } else {
+            task[type][shiftIdx] = val;
+          }
+          notifyDataChanged();
+        };
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter') input.blur();
+          if (ev.key === 'Escape') renderAll();
+        });
+      }
+    });
+
+    // Gantt row click to edit task
+    document.getElementById('ganttContainer').addEventListener('click', (e) => {
+      const target = e.target.closest('[data-edit-task]');
+      if (target) openTaskModal(target.dataset.editTask);
+    });
+
+    // Notes inline editing & deletion
+    document.getElementById('notesList').addEventListener('blur', (e) => {
+      if (e.target.classList.contains('note-editable')) {
+        const idx = Number(e.target.dataset.noteIdx);
+        const txt = e.target.textContent.trim();
+        if (txt && state.notes[idx] !== txt) {
+          state.notes[idx] = txt;
+          notifyDataChanged();
+        }
+      }
+    }, true);
+
+    document.getElementById('notesList').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del-note]');
+      if (del) {
+        state.notes.splice(Number(del.dataset.delNote), 1);
+        notifyDataChanged();
+      }
+    });
+
+    document.getElementById('addNoteBtn').addEventListener('click', () => {
+      state.notes.push('Catatan baru — klik teks ini untuk mengedit.');
+      notifyDataChanged();
+    });
+
+    // Simulate Actual Progress (for quick testing / demo)
+    document.getElementById('simulateBtn').addEventListener('click', () => {
+      const pre = state.tasks.find(t => t.id === 'task-pre-1');
+      if (pre) pre.actual = { ...pre.plan };
+      const t1 = state.tasks.find(t => t.id === 'task-out-1');
+      if (t1) t1.actual = buildShiftMap([[12, 12], [13, 12], [14, 14], [15, 10]]); // 48/48 done
+      const t2 = state.tasks.find(t => t.id === 'task-out-2');
+      if (t2) t2.actual = buildShiftMap([[14, 12], [15, 14], [16, 12], [17, 10]]); // 48/48 done
+      const t3 = state.tasks.find(t => t.id === 'task-out-3');
+      if (t3) t3.actual = buildShiftMap([[16, 12], [17, 14], [18, 12], [19, 14], [20, 12], [21, 12]]); // 76/144 in progress
+      notifyDataChanged();
+      showToast('Simulasi progres aktual s/d Day 5 diisi! Cek tab S-Curve.');
+    });
+
+    document.getElementById('clearActualBtn').addEventListener('click', () => {
+      state.tasks.forEach(t => { t.actual = {}; });
+      notifyDataChanged();
+      showToast('Semua jam aktual berhasil direset ke 0.');
+    });
+
+    // Print PDF
+    document.getElementById('printBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Export CSV
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const m = computeMetrics();
+      const header = ['Kode', 'Nama Pekerjaan', 'Tipe', 'Bobot (%)', 'Plan Jam', 'Actual Jam'];
+      m.days.forEach(d => {
+        header.push(`${d.label} ${d.dateShort} S1`);
+        header.push(`${d.label} ${d.dateShort} S2`);
+      });
+      const rows = [header.join(',')];
+      state.tasks.forEach(t => {
+        const tm = m.taskMetrics[t.id];
+        const pRow = [t.code, `"${t.name.replace(/"/g, '""')}"`, 'Planning', t.weight, tm.planSum, tm.actualSum];
+        const aRow = [t.code, `"${t.name.replace(/"/g, '""')}"`, 'Actual', '', '', ''];
+        for (let s = 0; s < TOTAL_SHIFTS; s++) {
+          pRow.push((t.plan || {})[s] || 0);
+          aRow.push((t.actual || {})[s] || 0);
+        }
+        rows.push(pRow.join(','));
+        rows.push(aRow.join(','));
+      });
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `timeline-refractory-${state.meta.outageStartDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh.');
+    });
+
+    // --- Task Modal ---
+    const taskModal = document.getElementById('taskModal');
+    function openTaskModal(taskId = null) {
+      const delBtn = document.getElementById('deleteTaskBtn');
+      if (taskId) {
+        const t = state.tasks.find(x => x.id === taskId);
+        if (!t) return;
+        document.getElementById('taskModalTitle').textContent = 'Edit Pekerjaan';
+        document.getElementById('taskIdField').value = t.id;
+        document.getElementById('taskCodeField').value = t.code;
+        document.getElementById('taskPhaseField').value = t.phase;
+        document.getElementById('taskNameField').value = t.name;
+        document.getElementById('taskWeightField').value = t.weight;
+        document.getElementById('taskDurationField').value = t.targetHours;
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('taskModalTitle').textContent = 'Tambah Pekerjaan Baru';
+        document.getElementById('taskIdField').value = '';
+        document.getElementById('taskCodeField').value = String(state.tasks.length);
+        document.getElementById('taskPhaseField').value = 'outage';
+        document.getElementById('taskNameField').value = '';
+        document.getElementById('taskWeightField').value = '10';
+        document.getElementById('taskDurationField').value = '48';
+        delBtn.classList.add('hidden');
+      }
+      taskModal.classList.remove('hidden');
+      taskModal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      taskModal.classList.add('hidden');
+      taskModal.classList.remove('flex');
+    }
+
+    document.getElementById('addTaskBtn').addEventListener('click', () => openTaskModal(null));
+    document.getElementById('closeTaskModalBtn').addEventListener('click', closeTaskModal);
+    document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+
+    document.getElementById('deleteTaskBtn').addEventListener('click', () => {
+      const id = document.getElementById('taskIdField').value;
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      closeTaskModal();
+      notifyDataChanged();
+      showToast('Pekerjaan dihapus.');
+    });
+
+    document.getElementById('taskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('taskIdField').value;
+      const code = document.getElementById('taskCodeField').value.trim();
+      const phase = document.getElementById('taskPhaseField').value;
+      const name = document.getElementById('taskNameField').value.trim();
+      const weight = phase === 'outage' ? (parseFloat(document.getElementById('taskWeightField').value) || 0) : 0;
+      const targetHours = phase === 'milestone' ? 0 : (parseFloat(document.getElementById('taskDurationField').value) || 0);
+
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          t.code = code;
+          t.phase = phase;
+          t.name = name;
+          t.weight = weight;
+          t.targetHours = targetHours;
+        }
+      } else {
+        const plan = {};
+        if (phase === 'outage' && targetHours > 0) {
+          const shiftsNeeded = Math.min(Math.ceil(targetHours / 12), OUTAGE_DAYS * 2);
+          for (let i = 0; i < shiftsNeeded; i++) {
+            plan[PRE_DAYS * 2 + i] = 12;
+          }
+        }
+        state.tasks.push({
+          id: 'task-' + Date.now(),
+          code,
+          phase,
+          name,
+          targetHours,
+          weight,
+          plan,
+          actual: {}
+        });
+      }
+      closeTaskModal();
+      notifyDataChanged();
+      showToast(id ? 'Pekerjaan diperbarui.' : 'Pekerjaan baru ditambahkan.');
+    });
+
+    // --- Meta Modal ---
+    const metaModal = document.getElementById('metaModal');
+    document.getElementById('editProjectMetaBtn').addEventListener('click', () => {
+      document.getElementById('metaTitleField').value = state.meta.title;
+      document.getElementById('metaClientField').value = state.meta.client;
+      document.getElementById('metaSubField').value = state.meta.subtitle;
+      metaModal.classList.remove('hidden');
+      metaModal.classList.add('flex');
+    });
+    const closeMeta = () => { metaModal.classList.add('hidden'); metaModal.classList.remove('flex'); };
+    document.getElementById('closeMetaModalBtn').addEventListener('click', closeMeta);
+    document.getElementById('cancelMetaBtn').addEventListener('click', closeMeta);
+    document.getElementById('metaForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.meta.title = document.getElementById('metaTitleField').value.trim();
+      state.meta.client = document.getElementById('metaClientField').value.trim();
+      state.meta.subtitle = document.getElementById('metaSubField').value.trim();
+      closeMeta();
+      notifyDataChanged();
+      showToast('Informasi proyek diperbarui.');
+    });
+
+    // --- GitHub Modal ---
+    const githubModal = document.getElementById('githubModal');
+    document.getElementById('openGithubModalBtn').addEventListener('click', () => {
+      document.getElementById('ghOwner').value = ghConfig.owner;
+      document.getElementById('ghRepo').value = ghConfig.repo;
+      document.getElementById('ghBranch').value = ghConfig.branch || 'main';
+      document.getElementById('ghPath').value = ghConfig.path || 'timeline-data.json';
+      document.getElementById('ghToken').value = ghConfig.token || '';
+      document.getElementById('ghAutoPush').checked = ghConfig.autoPush;
+      document.getElementById('ghAutoPull').checked = ghConfig.autoPull;
+      document.getElementById('ghFeedbackBox').classList.add('hidden');
+      githubModal.classList.remove('hidden');
+      githubModal.classList.add('flex');
+    });
+
+    const closeGhModal = () => { githubModal.classList.add('hidden'); githubModal.classList.remove('flex'); };
+    document.getElementById('closeGithubModalBtn').addEventListener('click', closeGhModal);
+
+    function readGhFormIntoConfig() {
+      ghConfig.owner = document.getElementById('ghOwner').value.trim();
+      ghConfig.repo = document.getElementById('ghRepo').value.trim();
+      ghConfig.branch = document.getElementById('ghBranch').value.trim() || 'main';
+      ghConfig.path = document.getElementById('ghPath').value.trim() || 'timeline-data.json';
+      ghConfig.token = document.getElementById('ghToken').value.trim();
+      ghConfig.autoPush = document.getElementById('ghAutoPush').checked;
+      ghConfig.autoPull = document.getElementById('ghAutoPull').checked;
+      saveGhConfig();
+      updateSyncBadge();
+      startAutoPullLoop();
+    }
+
+    document.getElementById('saveGhConfigBtn').addEventListener('click', () => {
+      readGhFormIntoConfig();
+      if (ghConfig.owner && ghConfig.repo) {
+        showGhFeedback('Konfigurasi GitHub disimpan! Auto-Sync aktif.', 'success');
+      } else {
+        showGhFeedback('Pengaturan dikosongkan — kembali ke Mode Lokal.', 'success');
+      }
+    });
+
+    document.getElementById('pushGhNowBtn').addEventListener('click', () => {
+      readGhFormIntoConfig();
+      pushToGithub(false);
+    });
+
+    document.getElementById('pullGhNowBtn').addEventListener('click', () => {
+      readGhFormIntoConfig();
+      pullFromGithub(false);
+    });
+
+    document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+      readGhFormIntoConfig();
+      if (!ghConfig.owner || !ghConfig.repo) {
+        showGhFeedback('Isi Username dan Nama Repository dulu untuk membuat Link Live Viewer.', 'error');
+        return;
+      }
+      const pagesUrl = `https://${ghConfig.owner}.github.io/${ghConfig.repo}/?gh=${ghConfig.owner}/${ghConfig.repo}/${ghConfig.branch}/${ghConfig.path}`;
+      copyTextFallback(pagesUrl);
+      showGhFeedback(`Link Live Viewer disalin: ${pagesUrl}`, 'success');
+    });
+
+    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = ghConfig.path || 'timeline-data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File timeline-data.json berhasil diunduh.');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && parsed.meta && Array.isArray(parsed.tasks)) {
+            state = parsed;
+            notifyDataChanged();
+            showGhFeedback('Import JSON berhasil! Jadwal telah diperbarui.', 'success');
+          } else {
+            showGhFeedback('Format JSON tidak valid.', 'error');
+          }
+        } catch (err) {
+          showGhFeedback('Gagal membaca JSON: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 7. INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      checkUrlParamsForGithub();
+      renderAll();
+      startAutoPullLoop();
+    });
+  </script>
+</body>
+</html>
